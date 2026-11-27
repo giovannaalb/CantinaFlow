@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+**/node_modules
+**/bin
+**/obj
+dist
+backend/wwwroot
+**/*.zip
+**/*.dump
+**/*.backup
+**/*.sql

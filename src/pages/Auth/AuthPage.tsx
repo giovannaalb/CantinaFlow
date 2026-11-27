@@ -1,0 +1,13 @@
+import { useState, type FormEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import Header from '../../components/Header/Header';
+export default function AuthPage({register=false}:{register?:boolean}){
+ const auth=useAuth(), navigate=useNavigate(), location=useLocation();
+ const [name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[confirm,setConfirm]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const from=location.state?.from; const destination=['/finalizar','/pedidos','/perfil'].includes(from)?from:'/perfil';
+ if(auth.loading)return <main className="inner-page">Carregando...</main>;
+ if(auth.user)return <Navigate to={auth.user.role==='Admin'?'/admin':destination} replace/>;
+ async function submit(e:FormEvent){e.preventDefault();if(busy)return;setError('');if(register&&password!==confirm){setError('As senhas não coincidem.');return;}setBusy(true);try{const a=register?await auth.register(name,email,password):await auth.login(email,password);navigate(a.role==='Admin'?'/admin':destination,{replace:true});}catch(e){setError(e instanceof Error?e.message:'Falha na autenticação.');}finally{setBusy(false);}}
+ return <div className="page-shell"><Header/><main className="inner-page narrow-page auth-page"><span className="eyebrow">SUA CONTA</span><h1>{register?'Crie sua conta':'Bem-vindo de volta'}</h1><p className="muted">{register?'Cadastre-se para fazer pedidos na cantina.':'Entre para acessar sua conta.'}</p><form className="form-card" onSubmit={submit}>{register&&<label>Nome<input autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label>}<label>E-mail<input type="email" autoComplete="username" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Senha<input type="password" autoComplete={register?'new-password':'current-password'} required minLength={register?8:1} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)}/></label>{register&&<label>Confirme a senha<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>}{error&&<p role="alert" className="auth-error">{error}</p>}<button disabled={busy} className="primary-button checkout-button">{busy?'Aguarde...':register?'Criar conta':'Entrar'}</button><p className="auth-switch">{register?'Já possui conta?':'Ainda não possui conta?'} <Link state={location.state} to={register?'/login':'/cadastro'}>{register?'Entrar':'Cadastre-se'}</Link></p></form></main></div>;
+}

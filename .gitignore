@@ -1,0 +1,28 @@
+# Dependências
+node_modules/
+
+# Arquivos compilados
+dist/
+backend/bin/
+backend/obj/
+backend/wwwroot/
+
+# Credenciais e configurações privadas
+.env*
+!.env.example
+secrets.json
+appsettings.Development.json
+
+# Backups do banco de dados
+*.dump
+*.backup
+*.sql
+*.bak
+
+# Ferramentas locais
+cloudflared.exe
+
+# Arquivos temporários
+*.log
+__pycache__/
+.vs/

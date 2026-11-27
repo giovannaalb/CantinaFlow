@@ -1,0 +1,64 @@
+name: cantina
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cantina_db
+      POSTGRES_USER: cantina
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no .env}
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cantina -d cantina_db"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      PublicOrigin: https://${DOMAIN:?Defina DOMAIN no .env}
+      Proxy__KnownIp: 172.30.90.2
+      DataProtection__KeysPath: /app/keys
+      ConnectionStrings__Cantina: Host=db;Port=5432;Database=cantina_db;Username=cantina;Password=${DB_PASSWORD}
+      Admin__Email: ${ADMIN_EMAIL:-}
+      Admin__Password: ${ADMIN_PASSWORD:-}
+      Logging__LogLevel__Microsoft.EntityFrameworkCore.Database.Command: Warning
+    volumes:
+      - keys:/app/keys
+    networks: [private, web]
+  proxy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [app]
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    networks:
+      web:
+        ipv4_address: 172.30.90.2
+volumes:
+  database:
+  keys:
+  certificates:
+  caddy_config:
+networks:
+  private:
+    internal: true
+  web:
+    ipam:
+      config:
+        - subnet: 172.30.90.0/24
